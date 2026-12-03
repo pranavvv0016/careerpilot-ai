@@ -347,7 +347,7 @@ export const SAMPLE_WEEKLY_PLAN: WeeklyPlan = {
     {
       stage: "EXPLAIN",
       summary:
-        "Each task maps directly to milestone st-1, st-2, or st-3 and uses 100% free resources.",
+        "Each task maps directly to your immediate stream check, coding basics, or starter project using 100% free resources.",
     },
     {
       stage: "ADAPT",

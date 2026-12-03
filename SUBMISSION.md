@@ -20,14 +20,15 @@
 
 ## Final Submission Checklist
 
-- [ ] Code built inside `career-os` using Google Antigravity
-- [ ] Single branch named `main` in public GitHub repository
-- [ ] Repository size under 10 MB (no `node_modules/`, `.next/`, `.env`, or large media committed)
-- [ ] `.env.example` included; no real `GEMINI_API_KEY` or secrets committed
-- [ ] `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` all pass
-- [ ] Deployed publicly (e.g., Vercel) with `GEMINI_API_KEY` configured server-side
-- [ ] Live URL opens cleanly in an Incognito browser without mandatory login
-- [ ] **Try Demo Student (Ravi)** works end-to-end (including 7h → 3h adaptive replanning)
-- [ ] Custom student onboarding verified to produce custom profile results (never Ravi's data)
-- [ ] Mobile, tablet, and desktop layouts verified
-- [ ] LinkedIn post published and link ready for Hack2skill submission form
+- [x] Code built inside `career-os` using Google Antigravity
+- [x] Single branch named `main` in GitHub repository
+- [x] Repository size under 10 MB (no `node_modules/`, `.next/`, `.env`, `coverage/`, or large media committed)
+- [x] `.env.example` included; no real `GEMINI_API_KEY` or secrets committed
+- [x] `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, and `npm run build` all pass
+- [x] Live Gemini API verified server-side (`gemini-3.5-flash-lite`) alongside deterministic fallback
+- [x] **Try Demo Student (Ravi)** & 7h → 3h adaptive replanning verified end-to-end in browser
+- [x] Custom student onboarding verified to produce custom profile results (never Ravi's data)
+- [x] Mobile (390px), tablet (768px), and desktop (1440px) layouts verified in dark & light themes
+- [ ] Push approved upgrades to GitHub `main` and deploy publicly on Vercel with `GEMINI_API_KEY`
+- [ ] Verify live deployed URL in Incognito without login
+- [ ] Publish LinkedIn post and submit Hack2skill form

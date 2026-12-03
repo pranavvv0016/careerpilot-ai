@@ -23,8 +23,20 @@ export function ProgressRing({
   const offset = circumference - (clamped / 100) * circumference;
 
   return (
-    <div className="relative inline-flex items-center justify-center">
-      <svg width={size} height={size} className="-rotate-90 transform">
+    <div
+      role="progressbar"
+      aria-valuenow={clamped}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={`${label}: ${clamped}%${sublabel ? ` (${sublabel})` : ""}`}
+      className="relative inline-flex items-center justify-center"
+    >
+      <svg
+        width={size}
+        height={size}
+        aria-hidden="true"
+        className="-rotate-90 transform"
+      >
         <defs>
           <linearGradient id="careerRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#8B5CF6" />
@@ -57,11 +69,11 @@ export function ProgressRing({
         <span className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-[#F8FAFC]">
           {clamped}%
         </span>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">
           {label}
         </span>
         {sublabel && (
-          <span className="mt-0.5 text-[10px] font-medium text-[#8B5CF6] dark:text-[#14B8A6]">
+          <span className="mt-0.5 text-[10px] font-medium text-violet-700 dark:text-[#2DD4BF]">
             {sublabel}
           </span>
         )}

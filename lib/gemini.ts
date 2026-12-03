@@ -20,11 +20,18 @@ export interface GeminiJsonResult<T> {
 }
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
-const DEFAULT_TIMEOUT_MS = 18000;
+const DEFAULT_TIMEOUT_MS = 18_000;
+const MAX_RATE_LIMIT_CLIENTS = 500;
+const RATE_LIMIT_WINDOW_MS = 60_000;
 
 // Lightweight in-memory rate limiter & in-flight deduplication (server-only)
 const ipWindows = new Map<string, { count: number; resetAt: number }>();
 const inflightRequests = new Map<string, Promise<GeminiJsonResult<unknown>>>();
+
+/** Clears in-memory rate-limit counters (intended for isolated test suites). */
+export function resetRateLimiterForTests(): void {
+  ipWindows.clear();
+}
 
 export function getGeminiConfig(): { configured: boolean; model: string } {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -37,14 +44,29 @@ export function getGeminiConfig(): { configured: boolean; model: string } {
   return { configured, model };
 }
 
+/**
+ * Sliding fixed-window per-IP rate limiter for server-only API routes.
+ * Note: In-memory counters protect single-instance deployments; multi-region
+ * serverless deployments should pair this with edge/WAF rate limiting.
+ */
 export function checkRateLimit(
   clientKey: string,
   maxPerMinute = 30
 ): { allowed: boolean; retryAfterSec?: number } {
   const now = Date.now();
+  if (ipWindows.size >= MAX_RATE_LIMIT_CLIENTS) {
+    for (const [k, v] of ipWindows.entries()) {
+      if (now >= v.resetAt) ipWindows.delete(k);
+    }
+    if (ipWindows.size >= MAX_RATE_LIMIT_CLIENTS) {
+      const oldestKey = ipWindows.keys().next().value;
+      if (oldestKey) ipWindows.delete(oldestKey);
+    }
+  }
+
   const entry = ipWindows.get(clientKey);
   if (!entry || now >= entry.resetAt) {
-    ipWindows.set(clientKey, { count: 1, resetAt: now + 60_000 });
+    ipWindows.set(clientKey, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
     return { allowed: true };
   }
   if (entry.count >= maxPerMinute) {

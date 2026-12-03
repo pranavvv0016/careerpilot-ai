@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -15,15 +15,11 @@ import {
   Sparkles,
   Sun,
   UserCheck,
-  X,
 } from "lucide-react";
 import { DEMO_RAVI_PROFILE } from "@/lib/sample-data";
-import {
-  loadState,
-  resetAllJourney,
-  saveProfileAndResetFlow,
-} from "@/lib/storage";
-import { StudentProfile } from "@/lib/types";
+import { resetAllJourney, saveProfileAndResetFlow } from "@/lib/storage";
+import { useCareerState } from "@/lib/use-career-state";
+import { ModalDialog } from "./ModalDialog";
 import { useTheme } from "./ThemeProvider";
 import { useToast } from "./ToastProvider";
 
@@ -53,19 +49,16 @@ export function AppShell({
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const { showToast } = useToast();
-  const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const { state } = useCareerState();
+  const profile = state.profile;
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
-
-  useEffect(() => {
-    const sync = () => setProfile(loadState().profile);
-    sync();
-    window.addEventListener("careerpilot-state-change", sync);
-    return () => window.removeEventListener("careerpilot-state-change", sync);
-  }, []);
 
   const handleLoadRavi = () => {
     saveProfileAndResetFlow(DEMO_RAVI_PROFILE);
-    showToast("Loaded demo student Ravi (Class 10, Hyderabad, 7 hrs/week).", "info");
+    showToast(
+      "Loaded demo student Ravi (Class 10, Hyderabad, 7 hrs/week).",
+      "info"
+    );
     router.push("/discover");
   };
 
@@ -78,19 +71,32 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#090E1A] dark:text-[#F8FAFC]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-violet-600 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
       <div className="flex min-h-screen">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white px-4 py-5 dark:border-slate-800 dark:bg-[#111827] lg:flex">
+        <aside
+          aria-label="Workspace sidebar"
+          className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white px-4 py-5 dark:border-slate-800 dark:bg-[#111827] lg:flex"
+        >
           <div>
             <Link href="/" className="flex items-center gap-2.5 px-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B5CF6] text-white shadow-sm">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm"
+              >
                 <Sparkles className="h-4 w-4" />
               </span>
               <div className="leading-tight">
                 <span className="block text-sm font-bold tracking-tight">
                   CareerPilot AI
                 </span>
-                <span className="block text-[11px] font-medium text-slate-500 dark:text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-slate-600 dark:text-[#94A3B8]">
                   Your Future, Engineered.
                 </span>
               </div>
@@ -104,15 +110,19 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                       active
-                        ? "bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#F8FAFC]"
+                        ? "bg-violet-50 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300"
+                        : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#F8FAFC]"
                     }`}
                   >
                     <Icon
+                      aria-hidden="true"
                       className={`h-4 w-4 ${
-                        active ? "text-[#8B5CF6]" : "text-slate-400"
+                        active
+                          ? "text-violet-700 dark:text-[#8B5CF6]"
+                          : "text-slate-500 dark:text-slate-400"
                       }`}
                     />
                     {item.label}
@@ -127,11 +137,11 @@ export function AppShell({
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#1E293B]/60">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold">{profile.name}</span>
-                  <span className="rounded-full bg-teal-500/15 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:text-[#14B8A6]">
+                  <span className="rounded-full bg-teal-500/15 px-2 py-0.5 text-[10px] font-semibold text-teal-800 dark:text-[#2DD4BF]">
                     {profile.weeklyHours}h/wk
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                <p className="mt-0.5 truncate text-[11px] text-slate-600 dark:text-[#94A3B8]">
                   {profile.grade} · {profile.city}
                 </p>
               </div>
@@ -139,15 +149,18 @@ export function AppShell({
               <button
                 type="button"
                 onClick={handleLoadRavi}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-500/20 dark:text-violet-300"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-800 transition hover:bg-violet-500/20 dark:text-violet-300"
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 Try Demo Student (Ravi)
               </button>
             )}
 
-            <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-[#94A3B8]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#14B8A6]" />
+            <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-[#94A3B8]">
+              <ShieldCheck
+                className="h-3.5 w-3.5 shrink-0 text-teal-700 dark:text-[#14B8A6]"
+                aria-hidden="true"
+              />
               <span>Progress saved in this browser only.</span>
             </div>
 
@@ -164,12 +177,15 @@ export function AppShell({
               >
                 {theme === "dark" ? (
                   <>
-                    <Sun className="h-3.5 w-3.5 text-[#F59E0B]" />
+                    <Sun
+                      className="h-3.5 w-3.5 text-[#F59E0B]"
+                      aria-hidden="true"
+                    />
                     Light
                   </>
                 ) : (
                   <>
-                    <Moon className="h-3.5 w-3.5" />
+                    <Moon className="h-3.5 w-3.5" aria-hidden="true" />
                     Dark
                   </>
                 )}
@@ -177,10 +193,10 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(true)}
-                className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-red-400/50 hover:text-red-500 dark:border-slate-700 dark:text-[#94A3B8]"
-                title="Reset all journey progress"
+                className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-red-400/50 hover:text-red-600 dark:border-slate-700 dark:text-[#94A3B8] dark:hover:text-red-400"
+                aria-label="Reset all journey progress"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Reset
               </button>
             </div>
@@ -189,64 +205,81 @@ export function AppShell({
 
         {/* Main Content Column */}
         <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
-          {/* Mobile / Tablet Top Bar & Desktop Page Header */}
-          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-[#090E1A]/90 sm:px-6">
+          {/* Compact Top Bar */}
+          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-[#090E1A]/95 sm:px-6 lg:hidden">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Link
-                  href="/"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#8B5CF6] text-white lg:hidden"
-                  aria-label="CareerPilot AI Home"
+              <Link
+                href="/"
+                className="flex items-center gap-2"
+                aria-label="CareerPilot AI Home"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600 text-white"
                 >
                   <Sparkles className="h-4 w-4" />
-                </Link>
-                <div>
-                  {title ? (
-                    <>
-                      <h1 className="text-base font-bold tracking-tight sm:text-lg">
-                        {title}
-                      </h1>
-                      {subtitle && (
-                        <p className="hidden text-xs text-slate-500 dark:text-[#94A3B8] sm:block">
-                          {subtitle}
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <span className="text-sm font-bold lg:hidden">
-                      CareerPilot AI
-                    </span>
-                  )}
-                </div>
-              </div>
+                </span>
+                <span className="text-sm font-bold">CareerPilot AI</span>
+              </Link>
 
               <div className="flex items-center gap-2">
-                {actions}
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  aria-label="Toggle theme"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111827] dark:text-[#F8FAFC] lg:hidden"
+                  aria-label={
+                    theme === "dark"
+                      ? "Switch to light mode"
+                      : "Switch to dark mode"
+                  }
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111827] dark:text-[#F8FAFC]"
                 >
                   {theme === "dark" ? (
-                    <Sun className="h-4 w-4 text-[#F59E0B]" />
+                    <Sun
+                      className="h-4 w-4 text-[#F59E0B]"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Moon className="h-4 w-4" />
+                    <Moon className="h-4 w-4" aria-hidden="true" />
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmResetOpen(true)}
                   aria-label="Reset journey"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-[#111827] dark:text-[#94A3B8] lg:hidden"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111827] dark:text-[#94A3B8]"
                 >
-                  <RotateCcw className="h-4 w-4" />
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:px-6"
+          >
+            {(title || actions) && (
+              <div className="mb-6 flex flex-col gap-3 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  {title && (
+                    <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                      {title}
+                    </h1>
+                  )}
+                  {subtitle && (
+                    <p className="mt-1 text-xs text-slate-600 dark:text-[#94A3B8]">
+                      {subtitle}
+                    </p>
+                  )}
+                </div>
+                {actions && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {actions}
+                  </div>
+                )}
+              </div>
+            )}
             {children}
           </main>
         </div>
@@ -264,14 +297,15 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold transition ${
                 active
-                  ? "text-[#8B5CF6]"
-                  : "text-slate-500 dark:text-[#94A3B8]"
+                  ? "text-violet-700 dark:text-violet-300"
+                  : "text-slate-600 dark:text-[#94A3B8]"
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span className="truncate max-w-[58px]">
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              <span className="max-w-[58px] truncate">
                 {item.label.split(" ")[0]}
               </span>
             </Link>
@@ -280,54 +314,38 @@ export function AppShell({
       </nav>
 
       {/* Accessible Reset Confirmation Dialog */}
-      {confirmResetOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reset-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      <ModalDialog
+        open={confirmResetOpen}
+        onClose={() => setConfirmResetOpen(false)}
+        title="Reset your CareerPilot AI journey?"
+        titleId="reset-dialog-title"
+        descriptionId="reset-dialog-desc"
+      >
+        <p
+          id="reset-dialog-desc"
+          className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#111827]">
-            <div className="flex items-start justify-between gap-3">
-              <h2
-                id="reset-dialog-title"
-                className="text-base font-bold text-slate-900 dark:text-[#F8FAFC]"
-              >
-                Reset your CareerPilot AI journey?
-              </h2>
-              <button
-                type="button"
-                onClick={() => setConfirmResetOpen(false)}
-                aria-label="Close dialog"
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
-              This clears your profile, discovered careers, milestones, skill
-              assessments, project progress, and weekly plans stored in this
-              browser. This action cannot be undone.
-            </p>
-            <div className="mt-5 flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setConfirmResetOpen(false)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-[#F8FAFC] dark:hover:bg-[#1E293B]"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleResetConfirm}
-                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700"
-              >
-                Yes, Reset Journey
-              </button>
-            </div>
-          </div>
+          This clears your profile, discovered careers, milestones, skill
+          assessments, project progress, and weekly plans stored in this
+          browser. This action cannot be undone.
+        </p>
+        <div className="mt-5 flex justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={() => setConfirmResetOpen(false)}
+            className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-[#F8FAFC] dark:hover:bg-[#1E293B]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleResetConfirm}
+            className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700"
+          >
+            Yes, Reset Journey
+          </button>
         </div>
-      )}
+      </ModalDialog>
     </div>
   );
 }

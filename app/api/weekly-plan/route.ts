@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  ACTION_ITEM_RESPONSE_SCHEMA,
+  internalApiError,
+  parseAndValidateRequest,
+  resolveResponseSource,
+} from "@/lib/api-utils";
 import { analyzeSkillGaps } from "@/lib/career-dna";
-import { checkRateLimit, generateStructuredJson } from "@/lib/gemini";
+import { generateStructuredJson } from "@/lib/gemini";
 import {
   buildDeterministicWeeklyPlan,
   enforceWeeklyTimeBudget,
-  isRaviDemoProfile,
 } from "@/lib/planning-engine";
 import {
   WeeklyPlanGeminiSchema,
@@ -20,38 +25,7 @@ const WEEKLY_PLAN_RESPONSE_SCHEMA = {
     coachingNote: { type: "STRING" },
     actionItems: {
       type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          id: { type: "STRING" },
-          title: { type: "STRING" },
-          description: { type: "STRING" },
-          estimatedMinutes: { type: "INTEGER" },
-          priority: { type: "STRING", enum: ["High", "Medium", "Low"] },
-          category: {
-            type: "STRING",
-            enum: ["Learn", "Build", "Explore", "Practice"],
-          },
-          relatedSkill: { type: "STRING" },
-          relatedMilestone: { type: "STRING" },
-          suggestedDay: { type: "STRING" },
-          completionCriteria: { type: "STRING" },
-          reason: { type: "STRING" },
-        },
-        required: [
-          "id",
-          "title",
-          "description",
-          "estimatedMinutes",
-          "priority",
-          "category",
-          "relatedSkill",
-          "relatedMilestone",
-          "suggestedDay",
-          "completionCriteria",
-          "reason",
-        ],
-      },
+      items: ACTION_ITEM_RESPONSE_SCHEMA,
     },
   },
   required: ["weekLabel", "coachingNote", "actionItems"],
@@ -66,24 +40,13 @@ When budget is >= 270 mins, generate 5 tasks; when budget is tight (e.g., 180 mi
 
 export async function POST(req: NextRequest) {
   try {
-    const clientIp =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-    const rate = checkRateLimit(`weekly:${clientIp}`);
-    if (!rate.allowed) {
-      return NextResponse.json(
-        { error: "Too many requests. Please wait a moment." },
-        { status: 429 }
-      );
-    }
-
-    const rawBody: unknown = await req.json().catch(() => null);
-    const parsedReq = WeeklyPlanRequestSchema.safeParse(rawBody);
-    if (!parsedReq.success) {
-      return NextResponse.json(
-        { error: "Invalid weekly plan request." },
-        { status: 400 }
-      );
-    }
+    const guard = await parseAndValidateRequest(
+      req,
+      "weekly",
+      WeeklyPlanRequestSchema,
+      "Invalid weekly plan request."
+    );
+    if (!guard.ok) return guard.response;
 
     const {
       profile,
@@ -93,7 +56,7 @@ export async function POST(req: NextRequest) {
       missedReasons,
       skillAssessments,
       completedProjectChecklist,
-    } = parsedReq.data;
+    } = guard.data;
 
     const allMilestones = [
       ...roadmap.shortTermMilestones,
@@ -105,7 +68,7 @@ export async function POST(req: NextRequest) {
       .map((m) => m.title);
     const pendingNames = allMilestones
       .filter((m) => !tickedSet.has(m.id))
-      .map((m) => `${m.id}: ${m.title}`);
+      .map((m) => m.title);
 
     const skillGaps = analyzeSkillGaps(skillAssessments, roadmap);
     const topGaps = skillGaps
@@ -114,7 +77,8 @@ export async function POST(req: NextRequest) {
       .join(", ");
 
     const budgetMinutes = Math.round(Math.max(1, profile.weeklyHours) * 60);
-    const targetTaskCount = budgetMinutes >= 270 ? 5 : budgetMinutes >= 180 ? 4 : 3;
+    const targetTaskCount =
+      budgetMinutes >= 270 ? 5 : budgetMinutes >= 180 ? 4 : 3;
 
     const prompt = `Observe the student state and plan their upcoming week.
 
@@ -124,14 +88,14 @@ Career Goal: ${sanitizeUserText(career.title, 120)}
 Weekly Study Budget: ${profile.weeklyHours} hours (${budgetMinutes} minutes MAX)
 Budget Constraint: ${profile.budgetConstraint}
 Completed Milestones (${completedNames.length}/${allMilestones.length}): ${completedNames.join("; ") || "None yet"}
-Pending Milestones: ${pendingNames.join("; ") || "All milestones completed"}
+Pending Milestones: ${pendingNames.join("; ") || "All milestones completed (focus on portfolio polish & next-level challenges)"}
 Top Skill Gaps: ${topGaps || roadmap.skills.slice(0, 3).join(", ")}
 Starter Project: ${sanitizeUserText(roadmap.projectIdea.title, 120)} (${completedProjectChecklist.length}/${roadmap.projectIdea.checklist.length} steps done)
 Recent Missed-Task Feedback: ${missedReasons.map((r) => `${r.reason}: ${sanitizeUserText(r.taskTitle, 100)}`).join("; ") || "None"}
 </student_input>
 
 Generate up to ${targetTaskCount} practical weekly tasks whose estimatedMinutes sum strictly <= ${budgetMinutes} minutes.
-Use stable ids ("wk-1".."wk-${targetTaskCount}"), realistic days (Monday..Sunday), clear completionCriteria, and concise reason why each was chosen.`;
+Use unique stable ids ("wk-1".."wk-${targetTaskCount}"), realistic days (Monday..Sunday), clear completionCriteria, and concise reason why each was chosen.`;
 
     const fallbackPlan = buildDeterministicWeeklyPlan({
       profile,
@@ -154,9 +118,19 @@ Use stable ids ("wk-1".."wk-${targetTaskCount}"), realistic days (Monday..Sunday
       }),
     });
 
-    // Deterministically validate & enforce time budget even on Gemini output
+    const completedTitleSet = new Set(
+      completedNames.map((n) => n.toLowerCase())
+    );
+    const nonCompletedItems = result.data.actionItems.filter(
+      (item) => !completedTitleSet.has(item.relatedMilestone.toLowerCase())
+    );
+    const itemsToBudget =
+      nonCompletedItems.length > 0
+        ? nonCompletedItems
+        : fallbackPlan.actionItems;
+
     const enforced = enforceWeeklyTimeBudget(
-      result.data.actionItems,
+      itemsToBudget,
       profile.weeklyHours
     );
 
@@ -208,24 +182,17 @@ Use stable ids ("wk-1".."wk-${targetTaskCount}"), realistic days (Monday..Sunday
       actionItems: enforced.items,
     };
 
-    const source =
-      result.source === "gemini"
-        ? "gemini"
-        : isRaviDemoProfile(profile) &&
-            tickedMilestones.length === 0 &&
-            profile.weeklyHours === 7
-          ? "demo-ravi"
-          : "local-fallback";
+    const isDefaultDemoWeek =
+      tickedMilestones.length === 0 &&
+      profile.weeklyHours === 7 &&
+      missedReasons.length === 0;
 
     return NextResponse.json({
       weeklyPlan,
-      source,
+      source: resolveResponseSource(result.source, profile, isDefaultDemoWeek),
       fallbackReason: result.fallbackReason,
     });
   } catch {
-    return NextResponse.json(
-      { error: "Unable to generate weekly plan right now." },
-      { status: 500 }
-    );
+    return internalApiError("Unable to generate weekly plan right now.");
   }
 }

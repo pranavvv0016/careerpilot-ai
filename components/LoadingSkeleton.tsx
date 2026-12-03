@@ -15,9 +15,12 @@ export function LoadingSkeleton({
   cards = 3,
 }: LoadingSkeletonProps) {
   return (
-    <div className="space-y-6">
+    <div role="status" aria-live="polite" className="space-y-6">
       <div className="flex items-center gap-3 rounded-2xl border border-violet-500/30 bg-violet-500/10 p-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B5CF6] text-white shadow-sm">
+        <div
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm"
+        >
           <Sparkles className="h-5 w-5 animate-spin" />
         </div>
         <div>
@@ -30,7 +33,7 @@ export function LoadingSkeleton({
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div aria-hidden="true" className="grid gap-4 md:grid-cols-3">
         {Array.from({ length: cards }).map((_, idx) => (
           <div
             key={idx}

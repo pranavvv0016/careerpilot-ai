@@ -417,8 +417,9 @@ export function getVerifiedResourcesForSkill(skillName: string): {
   const topicSet = new Set<string>();
 
   for (const entry of matchedEntries) {
-    if (entry.resource.url && !seenUrls.has(entry.resource.url)) {
-      seenUrls.add(entry.resource.url);
+    const url = entry.resource.url;
+    if (url && url.startsWith("https://") && !seenUrls.has(url)) {
+      seenUrls.add(url);
       resources.push(entry.resource);
     }
     entry.topics.forEach((t) => topicSet.add(t));

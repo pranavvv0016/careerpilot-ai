@@ -1,5 +1,10 @@
 import { buildInitialSkillAssessments } from "./career-dna";
-import { StudentProfileSchema } from "./schemas";
+import { dedupeById } from "./planning-engine";
+import {
+  CareerRoadmapSchema,
+  StudentProfileSchema,
+  WeeklyPlanGeminiSchema,
+} from "./schemas";
 import {
   CareerOSState,
   CareerPath,
@@ -59,6 +64,18 @@ function appendProgress(
   return [entry, ...logs].slice(0, 15);
 }
 
+function isValidCareerShape(val: unknown): val is CareerPath {
+  if (!val || typeof val !== "object") return false;
+  const c = val as Partial<CareerPath>;
+  return (
+    typeof c.id === "string" &&
+    c.id.length > 0 &&
+    typeof c.title === "string" &&
+    c.title.length > 0 &&
+    Array.isArray(c.keySkills)
+  );
+}
+
 function normalizeRestoredState(rawObj: unknown): CareerOSState {
   if (!rawObj || typeof rawObj !== "object") {
     return DEFAULT_STATE;
@@ -73,27 +90,73 @@ function normalizeRestoredState(rawObj: unknown): CareerOSState {
     }
   }
 
+  const validCareers = Array.isArray(parsed.careers)
+    ? parsed.careers.filter(isValidCareerShape)
+    : [];
+
+  const validSelectedCareer = isValidCareerShape(parsed.selectedCareer)
+    ? parsed.selectedCareer
+    : null;
+
+  let validRoadmap: CareerRoadmap | null = null;
+  if (parsed.roadmap) {
+    const rmCheck = CareerRoadmapSchema.safeParse(parsed.roadmap);
+    if (rmCheck.success) {
+      validRoadmap = rmCheck.data;
+    }
+  }
+
+  let validWeeklyPlan: WeeklyPlan | null = null;
+  if (parsed.weeklyPlan && typeof parsed.weeklyPlan === "object") {
+    const wpCheck = WeeklyPlanGeminiSchema.safeParse(parsed.weeklyPlan);
+    if (wpCheck.success) {
+      const wpRaw = parsed.weeklyPlan as WeeklyPlan;
+      const items = dedupeById(wpCheck.data.actionItems);
+      validWeeklyPlan = {
+        id: typeof wpRaw.id === "string" ? wpRaw.id : "restored-week",
+        weekLabel: wpCheck.data.weekLabel,
+        weeklyBudgetMinutes:
+          typeof wpRaw.weeklyBudgetMinutes === "number"
+            ? wpRaw.weeklyBudgetMinutes
+            : (validProfile?.weeklyHours ?? 7) * 60,
+        totalPlannedMinutes:
+          typeof wpRaw.totalPlannedMinutes === "number"
+            ? wpRaw.totalPlannedMinutes
+            : items.reduce((sum, item) => sum + item.estimatedMinutes, 0),
+        coachingNote: wpCheck.data.coachingNote,
+        agentTrace: Array.isArray(wpRaw.agentTrace) ? wpRaw.agentTrace : [],
+        actionItems: items,
+      };
+    }
+  }
+
   return {
     ...DEFAULT_STATE,
     version: STATE_VERSION,
     profile: validProfile,
-    careers: Array.isArray(parsed.careers) ? parsed.careers : [],
+    careers: validCareers,
     careersSource: parsed.careersSource ?? null,
-    selectedCareer: parsed.selectedCareer ?? null,
-    roadmap: parsed.roadmap ?? null,
+    selectedCareer: validSelectedCareer,
+    roadmap: validRoadmap,
     roadmapSource: parsed.roadmapSource ?? null,
     tickedMilestones: Array.isArray(parsed.tickedMilestones)
       ? parsed.tickedMilestones.filter((x): x is string => typeof x === "string")
       : [],
     skillAssessments: Array.isArray(parsed.skillAssessments)
-      ? parsed.skillAssessments
+      ? parsed.skillAssessments.filter(
+          (s): s is SkillAssessment =>
+            Boolean(s) &&
+            typeof s.skillName === "string" &&
+            typeof s.currentLevel === "number" &&
+            typeof s.targetLevel === "number"
+        )
       : [],
     completedProjectChecklist: Array.isArray(parsed.completedProjectChecklist)
       ? parsed.completedProjectChecklist.filter(
           (x): x is string => typeof x === "string"
         )
       : [],
-    weeklyPlan: parsed.weeklyPlan ?? null,
+    weeklyPlan: validWeeklyPlan,
     weeklyPlanSource: parsed.weeklyPlanSource ?? null,
     tickedWeeklyItems: Array.isArray(parsed.tickedWeeklyItems)
       ? parsed.tickedWeeklyItems.filter(
@@ -106,7 +169,9 @@ function normalizeRestoredState(rawObj: unknown): CareerOSState {
         )
       : [],
     missedTaskReports: Array.isArray(parsed.missedTaskReports)
-      ? parsed.missedTaskReports
+      ? parsed.missedTaskReports.filter(
+          (r) => Boolean(r) && typeof r.taskTitle === "string"
+        )
       : [],
     previousWeeklyPlans: Array.isArray(parsed.previousWeeklyPlans)
       ? parsed.previousWeeklyPlans.slice(0, 5)
@@ -266,6 +331,8 @@ export function selectCareerPath(
       weeklyPlanSource: null,
       tickedWeeklyItems: [],
       postponedActionIds: [],
+      missedTaskReports: [],
+      previousWeeklyPlans: [],
       pendingReplanProposal: null,
       recentProgress: appendProgress(
         prev.recentProgress,
@@ -281,10 +348,16 @@ export function saveRoadmap(
   source: DataSourceKind,
   preserveTicked = true
 ): CareerOSState {
+  const cleanRoadmap: CareerRoadmap = {
+    ...roadmap,
+    shortTermMilestones: dedupeById(roadmap.shortTermMilestones),
+    longTermMilestones: dedupeById(roadmap.longTermMilestones),
+  };
+
   return updateState((prev) => {
     const validIds = new Set([
-      ...roadmap.shortTermMilestones.map((m) => m.id),
-      ...roadmap.longTermMilestones.map((m) => m.id),
+      ...cleanRoadmap.shortTermMilestones.map((m) => m.id),
+      ...cleanRoadmap.longTermMilestones.map((m) => m.id),
     ]);
     const keptMilestones = preserveTicked
       ? prev.tickedMilestones.filter((id) => validIds.has(id))
@@ -293,7 +366,7 @@ export function saveRoadmap(
     const existingAssessments = prev.skillAssessments;
     const initialAssessments = buildInitialSkillAssessments(
       prev.profile,
-      roadmap
+      cleanRoadmap
     );
     const mergedSkills: SkillAssessment[] = initialAssessments.map((init) => {
       const found = existingAssessments.find(
@@ -304,14 +377,14 @@ export function saveRoadmap(
 
     return {
       ...prev,
-      roadmap,
+      roadmap: cleanRoadmap,
       roadmapSource: source,
       tickedMilestones: keptMilestones,
       skillAssessments: mergedSkills,
       recentProgress: appendProgress(
         prev.recentProgress,
         "milestone",
-        `Built adaptive roadmap for ${roadmap.careerTitle}.`
+        `Built adaptive roadmap for ${cleanRoadmap.careerTitle}.`
       ),
     };
   });

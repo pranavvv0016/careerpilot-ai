@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkRateLimit, generateStructuredJson } from "@/lib/gemini";
+import {
+  ACTION_ITEM_RESPONSE_SCHEMA,
+  internalApiError,
+  parseAndValidateRequest,
+} from "@/lib/api-utils";
+import { generateStructuredJson } from "@/lib/gemini";
 import {
   buildAdaptiveReplanProposal,
+  buildReplanAgentTrace,
   enforceWeeklyTimeBudget,
 } from "@/lib/planning-engine";
 import {
@@ -30,38 +36,7 @@ const REPLAN_RESPONSE_SCHEMA = {
     },
     actionItems: {
       type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          id: { type: "STRING" },
-          title: { type: "STRING" },
-          description: { type: "STRING" },
-          estimatedMinutes: { type: "INTEGER" },
-          priority: { type: "STRING", enum: ["High", "Medium", "Low"] },
-          category: {
-            type: "STRING",
-            enum: ["Learn", "Build", "Explore", "Practice"],
-          },
-          relatedSkill: { type: "STRING" },
-          relatedMilestone: { type: "STRING" },
-          suggestedDay: { type: "STRING" },
-          completionCriteria: { type: "STRING" },
-          reason: { type: "STRING" },
-        },
-        required: [
-          "id",
-          "title",
-          "description",
-          "estimatedMinutes",
-          "priority",
-          "category",
-          "relatedSkill",
-          "relatedMilestone",
-          "suggestedDay",
-          "completionCriteria",
-          "reason",
-        ],
-      },
+      items: ACTION_ITEM_RESPONSE_SCHEMA,
     },
   },
   required: [
@@ -80,24 +55,13 @@ Keep high-priority pending tasks where possible, postpone lower-priority tasks w
 
 export async function POST(req: NextRequest) {
   try {
-    const clientIp =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-    const rate = checkRateLimit(`replan:${clientIp}`);
-    if (!rate.allowed) {
-      return NextResponse.json(
-        { error: "Too many replan requests. Please wait a moment." },
-        { status: 429 }
-      );
-    }
-
-    const rawBody: unknown = await req.json().catch(() => null);
-    const parsedReq = ReplanRequestSchema.safeParse(rawBody);
-    if (!parsedReq.success) {
-      return NextResponse.json(
-        { error: "Invalid replan request payload." },
-        { status: 400 }
-      );
-    }
+    const guard = await parseAndValidateRequest(
+      req,
+      "replan",
+      ReplanRequestSchema,
+      "Invalid replan request payload."
+    );
+    if (!guard.ok) return guard.response;
 
     const {
       profile,
@@ -109,7 +73,7 @@ export async function POST(req: NextRequest) {
       newWeeklyHours,
       reason,
       reasonNote,
-    } = parsedReq.data;
+    } = guard.data;
 
     const normalizedPrevPlan: WeeklyPlan = {
       id: previousPlan.id || "prev-week",
@@ -143,12 +107,13 @@ export async function POST(req: NextRequest) {
       ...roadmap.shortTermMilestones,
       ...roadmap.longTermMilestones,
     ];
+    const tickedSet = new Set(tickedMilestones);
     const completedMilestones = allMilestones
-      .filter((m) => tickedMilestones.includes(m.id))
-      .map((m) => `${m.id}: ${m.title}`);
+      .filter((m) => tickedSet.has(m.id))
+      .map((m) => m.title);
     const pendingMilestones = allMilestones
-      .filter((m) => !tickedMilestones.includes(m.id))
-      .map((m) => `${m.id}: ${m.title}`);
+      .filter((m) => !tickedSet.has(m.id))
+      .map((m) => m.title);
 
     const prompt = `Adapt this student's weekly plan cleanly after a change in availability or circumstance.
 
@@ -159,7 +124,7 @@ Previous Weekly Hours: ${profile.weeklyHours} hrs (${profile.weeklyHours * 60} m
 Updated Weekly Hours: ${newWeeklyHours} hrs (${newBudgetMinutes} mins MAX)
 Change Reason: ${reason} (${sanitizeUserText(reasonNote, 200)})
 Completed Milestones Preserved: ${completedMilestones.join("; ") || "None"}
-Pending Milestones: ${pendingMilestones.join("; ") || "None"}
+Pending Milestones: ${pendingMilestones.join("; ") || "All milestones completed"}
 Previous Tasks:
 ${previousPlan.actionItems
   .map(
@@ -201,9 +166,13 @@ Instructions:
       });
     }
 
-    // Reconcile Gemini proposal with deterministic guardrails
+    const completedMilestoneTitleSet = new Set(
+      completedMilestones.map((t) => t.toLowerCase())
+    );
     const filteredOutCompleted = result.data.actionItems.filter(
-      (item) => !completedSet.has(item.id)
+      (item) =>
+        !completedSet.has(item.id) &&
+        !completedMilestoneTitleSet.has(item.relatedMilestone.toLowerCase())
     );
     const enforced = enforceWeeklyTimeBudget(
       filteredOutCompleted.length > 0
@@ -234,13 +203,33 @@ Instructions:
           `Postponed so total study time stays within ${newWeeklyHours} hrs (${newBudgetMinutes} mins).`,
       }));
 
+    const nextGoalLabel =
+      pendingMilestones[0] ?? "Portfolio Polish & Capstone Review";
+
+    const finalAgentTrace = buildReplanAgentTrace({
+      previousHours: deterministicProposal.previousHours,
+      updatedHours: deterministicProposal.updatedHours,
+      budgetMinutes: enforced.budgetMinutes,
+      reason,
+      reasonNote,
+      nextGoalLabel,
+      completedMilestonesPreserved:
+        deterministicProposal.completedMilestonesPreserved,
+      completedTasksPreserved: deterministicProposal.completedTasksPreserved,
+      tasksRetained,
+      tasksPostponed,
+      newlyRecommendedTasks,
+      finalPendingTasks: enforced.items,
+      pendingPlannedMinutes: enforced.totalPlannedMinutes,
+    });
+
     const proposedPlan: WeeklyPlan = {
       id: `week-replan-${Date.now()}`,
       weekLabel: result.data.weekLabel,
       weeklyBudgetMinutes: enforced.budgetMinutes,
       totalPlannedMinutes: enforced.totalPlannedMinutes,
       coachingNote: result.data.coachingNote,
-      agentTrace: deterministicProposal.agentTrace,
+      agentTrace: finalAgentTrace,
       actionItems: enforced.items,
     };
 
@@ -251,6 +240,7 @@ Instructions:
       newlyRecommendedTasks,
       proposedPlan,
       explanationSummary: result.data.explanationSummary,
+      agentTrace: finalAgentTrace,
       source: "gemini",
     };
 
@@ -259,9 +249,6 @@ Instructions:
       source: "gemini",
     });
   } catch {
-    return NextResponse.json(
-      { error: "Unable to generate adaptive replan right now." },
-      { status: 500 }
-    );
+    return internalApiError("Unable to generate adaptive replan right now.");
   }
 }

@@ -85,9 +85,9 @@ flowchart LR
 - **Framework:** Next.js 15 (App Router), React 19, TypeScript
 - **Styling & Icons:** Tailwind CSS v4, Lucide React
 - **Visualizations:** Recharts (`RadarChart` for Career DNA, `BarChart` for Skill Gaps) + Custom SVG Progress Ring
-- **Validation & Security:** Zod schemas, prompt-injection delimiter isolation (`<student_input>`), timeouts, retries, per-IP rate limiting, server-only `GEMINI_API_KEY`
-- **AI Integration:** Google Gemini `generateContent` REST API with structured `responseSchema` (configurable via `GEMINI_MODEL`, default `gemini-2.5-flash`)
-- **Testing:** Vitest (12 unit & integration tests) + ESLint + `tsc --noEmit`
+- **Validation & Security:** Zod schemas, 32 KB request payload limits, prompt-injection delimiter isolation (`<student_input>`), 18s timeouts, single retry on 429/5xx, in-memory per-IP rate limiting (for multi-instance serverless deployments, pair with edge/WAF limits), HTTP security response headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `CSP`), and server-only `GEMINI_API_KEY`
+- **AI Integration:** Google Gemini `generateContent` REST API with structured `responseSchema` (configurable via `GEMINI_MODEL`, default `gemini-2.5-flash`, verified with `gemini-3.5-flash-lite`)
+- **Testing & Accessibility:** Vitest (27 unit & integration tests with V8 coverage reporting), ESLint, `tsc --noEmit`, and WCAG 2.2 AA practices (skip-to-content, keyboard focus/Escape dialogs, ARIA progressbars & chart descriptions, light/dark contrast)
 
 ---
 
@@ -125,10 +125,11 @@ CareerPilot AI always labels the origin of every plan using an explicit badge:
 ## 7. Testing & Quality Checks
 
 ```bash
-npm run lint       # ESLint check
-npm run typecheck  # TypeScript strict check
-npm test           # Vitest suite (readiness formula, time budgets, milestone preservation, schemas, fallback, storage)
-npm run build      # Next.js production build
+npm run lint           # ESLint check
+npm run typecheck      # TypeScript strict check
+npm test               # Vitest suite (27 unit & integration tests)
+npm run test:coverage  # Vitest V8 coverage report across lib/ and app/api/
+npm run build          # Next.js production build
 ```
 
 ---
@@ -147,7 +148,7 @@ npm run build      # Next.js production build
 - **Minor-Safe Design:** Collects only general educational interests and study preferences—never exact addresses, phone numbers, or school records.
 - **Browser-Only Persistence:** All student state is saved in the current browser's `localStorage` (`careerpilot_state_v2`). A confirmed **Reset** option is always available.
 - **No Guarantees:** CareerPilot AI never promises admissions, exam ranks, jobs, or salaries. Career DNA and Career Readiness Index are transparent self-reflection and learning-progress indicators—not validated psychometric tests or employability predictions. Students are encouraged to discuss major stream and college decisions with parents, teachers, and qualified counselors.
-- **Known Limitations:** Without cloud accounts, progress stays on the device/browser where it was created; curated external resource links point to verified top-level open platforms rather than deep-linking third-party syllabi that can move over time.
+- **Known Limitations:** Without cloud accounts, progress stays on the device/browser where it was created; in-memory API rate limiting protects single-instance servers (production multi-region deployments should complement it with edge rate limiting); curated external resource links point to verified top-level open platforms rather than deep-linking third-party syllabi that can move over time.
 
 ---
 

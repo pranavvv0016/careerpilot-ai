@@ -69,9 +69,7 @@ const LEARNING_PREF_CHIPS = [
 export default function OnboardingPage() {
   const { state, mounted } = useCareerState();
   const profileKey = mounted ? state.profile?.name || "loaded" : "ssr";
-  return (
-    <OnboardingForm key={profileKey} initialProfile={state.profile} />
-  );
+  return <OnboardingForm key={profileKey} initialProfile={state.profile} />;
 }
 
 function OnboardingForm({
@@ -142,10 +140,12 @@ function OnboardingForm({
       city: city.trim() || "India",
       state: stateRegion.trim() || undefined,
       grade,
-      interests: interests.trim() || "Exploring technology and problem solving",
+      interests:
+        interests.trim() || "Exploring technology and problem solving",
       favouriteSubjects: favouriteSubjects.trim() || "Mathematics",
       strengths: strengths.trim() || "Curious problem solver",
-      existingSkills: existingSkills.trim() || "Basic school computer skills",
+      existingSkills:
+        existingSkills.trim() || "Basic school computer skills",
       goals: goals.trim() || "A meaningful and stable career",
       workStyle: workStyle.trim() || "Hands-on and collaborative",
       learningPreferences:
@@ -178,7 +178,7 @@ function OnboardingForm({
   );
 
   const totalSteps = 4;
-  const progressPct = ((step + 1) / totalSteps) * 100;
+  const progressPct = Math.round(((step + 1) / totalSteps) * 100);
 
   const canAdvance = () => {
     if (step === 0) return true;
@@ -206,13 +206,20 @@ function OnboardingForm({
       <div className="mx-auto max-w-3xl space-y-6">
         {/* Step Progress */}
         <div>
-          <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
+          <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-[#94A3B8]">
             <span>
               Step {step + 1} of {totalSteps}
             </span>
-            <span>{Math.round(progressPct)}% complete</span>
+            <span>{progressPct}% complete</span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1E293B]">
+          <div
+            role="progressbar"
+            aria-valuenow={progressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Onboarding progress: ${progressPct}%`}
+            className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1E293B]"
+          >
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#14B8A6] transition-all duration-300"
               style={{ width: `${progressPct}%` }}
@@ -222,7 +229,10 @@ function OnboardingForm({
 
         {/* Minor-safe privacy note */}
         <div className="flex items-start gap-2.5 rounded-xl border border-teal-500/30 bg-teal-500/10 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-200">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#14B8A6]" />
+          <ShieldCheck
+            className="mt-0.5 h-4 w-4 shrink-0 text-teal-700 dark:text-[#2DD4BF]"
+            aria-hidden="true"
+          />
           <span>
             Privacy first: share only general subjects and interests. Do not
             enter exact home addresses, phone numbers, or school marksheets.
@@ -237,7 +247,7 @@ function OnboardingForm({
                 <h2 className="text-xl font-extrabold">
                   1. About Your Current Stage & Time
                 </h2>
-                <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
+                <p className="mt-1 text-xs text-slate-600 dark:text-[#94A3B8]">
                   Helps CareerPilot AI pace your weekly plan and prioritize free
                   or affordable learning paths.
                 </p>
@@ -314,22 +324,20 @@ function OnboardingForm({
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="onb-grade"
-                  className="mb-1.5 block text-xs font-semibold"
-                >
+              <fieldset>
+                <legend className="mb-1.5 text-xs font-semibold">
                   Current Education Level
-                </label>
+                </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {EDUCATION_LEVELS.map((lvl) => (
                     <button
                       key={lvl}
                       type="button"
+                      aria-pressed={grade === lvl}
                       onClick={() => setGrade(lvl)}
                       className={`rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition ${
                         grade === lvl
-                          ? "border-[#8B5CF6] bg-violet-500/15 text-violet-700 dark:text-violet-300"
+                          ? "border-[#8B5CF6] bg-violet-500/15 text-violet-800 dark:text-violet-300"
                           : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B]/50"
                       }`}
                     >
@@ -337,7 +345,7 @@ function OnboardingForm({
                     </button>
                   ))}
                 </div>
-              </div>
+              </fieldset>
 
               {/* Weekly study hours */}
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#090E1A]/60">
@@ -346,10 +354,13 @@ function OnboardingForm({
                     htmlFor="onb-hours"
                     className="flex items-center gap-1.5 text-xs font-bold"
                   >
-                    <Clock className="h-4 w-4 text-[#14B8A6]" />
+                    <Clock
+                      className="h-4 w-4 text-teal-700 dark:text-[#2DD4BF]"
+                      aria-hidden="true"
+                    />
                     Available Career Learning Time per Week
                   </label>
-                  <span className="rounded-full bg-[#8B5CF6] px-2.5 py-0.5 text-xs font-bold text-white">
+                  <span className="rounded-full bg-violet-600 px-2.5 py-0.5 text-xs font-bold text-white">
                     {weeklyHours} hrs / week
                   </span>
                 </div>
@@ -363,7 +374,7 @@ function OnboardingForm({
                   onChange={(e) => setWeeklyHours(Number(e.target.value))}
                   className="mt-3 w-full accent-[#8B5CF6]"
                 />
-                <div className="mt-1 flex justify-between text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                <div className="mt-1 flex justify-between text-[11px] text-slate-600 dark:text-[#94A3B8]">
                   <span>2 hrs (Exam week)</span>
                   <span>7 hrs (Balanced)</span>
                   <span>20 hrs (Break / Intensive)</span>
@@ -371,10 +382,10 @@ function OnboardingForm({
               </div>
 
               {/* Budget constraint */}
-              <div>
-                <p className="mb-1.5 text-xs font-semibold">
+              <fieldset>
+                <legend className="mb-1.5 text-xs font-semibold">
                   Learning Resource Budget Preference
-                </p>
+                </legend>
                 <div className="grid gap-2 sm:grid-cols-3">
                   {[
                     {
@@ -396,6 +407,7 @@ function OnboardingForm({
                     <button
                       key={b.id}
                       type="button"
+                      aria-pressed={budgetConstraint === b.id}
                       onClick={() => setBudgetConstraint(b.id)}
                       className={`rounded-xl border p-3 text-left transition ${
                         budgetConstraint === b.id
@@ -404,13 +416,13 @@ function OnboardingForm({
                       }`}
                     >
                       <p className="text-xs font-bold">{b.label}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                      <p className="mt-0.5 text-[11px] text-slate-600 dark:text-[#94A3B8]">
                         {b.hint}
                       </p>
                     </button>
                   ))}
                 </div>
-              </div>
+              </fieldset>
             </div>
           )}
 
@@ -420,15 +432,18 @@ function OnboardingForm({
                 <h2 className="text-xl font-extrabold">
                   2. Interests & Favourite Subjects
                 </h2>
-                <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
+                <p className="mt-1 text-xs text-slate-600 dark:text-[#94A3B8]">
                   Tap suggestions or type your own words.
                 </p>
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold">
+                <label
+                  htmlFor="onb-interests"
+                  className="mb-2 block text-xs font-semibold"
+                >
                   Topics or activities that excite you
-                </p>
+                </label>
                 <div className="mb-2.5 flex flex-wrap gap-2">
                   {INTEREST_CHIPS.map((chip) => (
                     <button
@@ -437,18 +452,19 @@ function OnboardingForm({
                       onClick={() => appendChip(interests, setInterests, chip)}
                       className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium ${
                         interests.toLowerCase().includes(chip.toLowerCase())
-                          ? "border-[#8B5CF6] bg-violet-500/15 text-violet-700 dark:text-violet-300"
+                          ? "border-[#8B5CF6] bg-violet-500/15 text-violet-800 dark:text-violet-300"
                           : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B]"
                       }`}
                     >
                       {interests.toLowerCase().includes(chip.toLowerCase()) && (
-                        <Check className="h-3 w-3" />
+                        <Check className="h-3 w-3" aria-hidden="true" />
                       )}
                       {chip}
                     </button>
                   ))}
                 </div>
                 <textarea
+                  id="onb-interests"
                   rows={2}
                   maxLength={350}
                   value={interests}
@@ -459,35 +475,43 @@ function OnboardingForm({
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold">
+                <label
+                  htmlFor="onb-subjects"
+                  className="mb-2 block text-xs font-semibold"
+                >
                   Favourite school subjects
-                </p>
+                </label>
                 <div className="mb-2.5 flex flex-wrap gap-2">
                   {SUBJECT_CHIPS.map((chip) => (
                     <button
                       key={chip}
                       type="button"
                       onClick={() =>
-                        appendChip(favouriteSubjects, setFavouriteSubjects, chip)
+                        appendChip(
+                          favouriteSubjects,
+                          setFavouriteSubjects,
+                          chip
+                        )
                       }
                       className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium ${
                         favouriteSubjects
                           .toLowerCase()
                           .includes(chip.toLowerCase())
-                          ? "border-[#14B8A6] bg-teal-500/15 text-teal-700 dark:text-[#14B8A6]"
+                          ? "border-[#14B8A6] bg-teal-500/15 text-teal-800 dark:text-[#2DD4BF]"
                           : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B]"
                       }`}
                     >
                       {favouriteSubjects
                         .toLowerCase()
                         .includes(chip.toLowerCase()) && (
-                        <Check className="h-3 w-3" />
+                        <Check className="h-3 w-3" aria-hidden="true" />
                       )}
                       {chip}
                     </button>
                   ))}
                 </div>
                 <textarea
+                  id="onb-subjects"
                   rows={2}
                   maxLength={250}
                   value={favouriteSubjects}
@@ -505,13 +529,18 @@ function OnboardingForm({
                 <h2 className="text-xl font-extrabold">
                   3. Strengths & Existing Skills
                 </h2>
-                <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
+                <p className="mt-1 text-xs text-slate-600 dark:text-[#94A3B8]">
                   Helps identify what you already have vs what to build next.
                 </p>
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold">Natural strengths</p>
+                <label
+                  htmlFor="onb-strengths"
+                  className="mb-2 block text-xs font-semibold"
+                >
+                  Natural strengths
+                </label>
                 <div className="mb-2.5 flex flex-wrap gap-2">
                   {STRENGTH_CHIPS.map((chip) => (
                     <button
@@ -520,18 +549,19 @@ function OnboardingForm({
                       onClick={() => appendChip(strengths, setStrengths, chip)}
                       className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium ${
                         strengths.toLowerCase().includes(chip.toLowerCase())
-                          ? "border-[#8B5CF6] bg-violet-500/15 text-violet-700 dark:text-violet-300"
+                          ? "border-[#8B5CF6] bg-violet-500/15 text-violet-800 dark:text-violet-300"
                           : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B]"
                       }`}
                     >
                       {strengths.toLowerCase().includes(chip.toLowerCase()) && (
-                        <Check className="h-3 w-3" />
+                        <Check className="h-3 w-3" aria-hidden="true" />
                       )}
                       {chip}
                     </button>
                   ))}
                 </div>
                 <textarea
+                  id="onb-strengths"
                   rows={2}
                   maxLength={250}
                   value={strengths}
@@ -567,7 +597,7 @@ function OnboardingForm({
                 <h2 className="text-xl font-extrabold">
                   4. Career Aspirations & Learning Style
                 </h2>
-                <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
+                <p className="mt-1 text-xs text-slate-600 dark:text-[#94A3B8]">
                   Final step—watch your Career DNA update live below!
                 </p>
               </div>
@@ -591,7 +621,12 @@ function OnboardingForm({
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold">Preferred work style</p>
+                <label
+                  htmlFor="onb-workstyle"
+                  className="mb-2 block text-xs font-semibold"
+                >
+                  Preferred work style
+                </label>
                 <div className="mb-2 flex flex-wrap gap-2">
                   {WORK_STYLE_CHIPS.map((chip) => (
                     <button
@@ -600,7 +635,7 @@ function OnboardingForm({
                       onClick={() => appendChip(workStyle, setWorkStyle, chip)}
                       className={`rounded-full border px-3 py-1 text-xs font-medium ${
                         workStyle.toLowerCase().includes(chip.toLowerCase())
-                          ? "border-[#8B5CF6] bg-violet-500/15 text-violet-700 dark:text-violet-300"
+                          ? "border-[#8B5CF6] bg-violet-500/15 text-violet-800 dark:text-violet-300"
                           : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B]"
                       }`}
                     >
@@ -609,6 +644,7 @@ function OnboardingForm({
                   ))}
                 </div>
                 <input
+                  id="onb-workstyle"
                   type="text"
                   maxLength={250}
                   value={workStyle}
@@ -638,7 +674,7 @@ function OnboardingForm({
                         learningPreferences
                           .toLowerCase()
                           .includes(chip.toLowerCase())
-                          ? "border-[#14B8A6] bg-teal-500/15 text-teal-700 dark:text-[#14B8A6]"
+                          ? "border-[#14B8A6] bg-teal-500/15 text-teal-800 dark:text-[#2DD4BF]"
                           : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-[#1E293B]"
                       }`}
                     >
@@ -659,7 +695,7 @@ function OnboardingForm({
               }
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-[#F8FAFC] dark:hover:bg-[#1E293B]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Back
             </button>
 
@@ -668,19 +704,19 @@ function OnboardingForm({
                 type="button"
                 disabled={!canAdvance()}
                 onClick={() => setStep((s) => s + 1)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-violet-600 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-violet-700 disabled:opacity-50"
               >
                 Continue
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             ) : (
               <button
                 type="button"
                 disabled={!canAdvance()}
                 onClick={handleSubmit}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#14B8A6] px-6 py-2.5 text-xs font-bold text-slate-950 transition hover:brightness-105 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-6 py-2.5 text-xs font-bold text-white transition hover:bg-teal-800 disabled:opacity-50 dark:bg-[#14B8A6] dark:text-slate-950"
               >
-                <Sparkles className="h-4 w-4" />
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
                 Save Profile & Discover Careers
               </button>
             )}

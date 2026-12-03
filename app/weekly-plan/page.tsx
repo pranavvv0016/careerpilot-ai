@@ -3,21 +3,22 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowRight,
   Bot,
   CalendarCheck,
-  Check,
-  Clock,
-  Compass,
   RefreshCw,
   SlidersHorizontal,
 } from "lucide-react";
+import { AgentTraceGrid } from "@/components/AgentTraceGrid";
 import { AppShell } from "@/components/AppShell";
+import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
+import { ModalDialog } from "@/components/ModalDialog";
 import { ProgressRing } from "@/components/ProgressRing";
+import { ReplanFormPanel } from "@/components/ReplanFormPanel";
 import { SourceBadge } from "@/components/SourceBadge";
 import { useToast } from "@/components/ToastProvider";
+import { WeeklyTaskCard } from "@/components/WeeklyTaskCard";
 import { WhatChangedPanel } from "@/components/WhatChangedPanel";
 import {
   buildAdaptiveReplanProposal,
@@ -48,33 +49,18 @@ import {
   WeeklyPlan,
 } from "@/lib/types";
 
-const CATEGORY_STYLES: Record<WeeklyActionItem["category"], string> = {
-  Learn: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  Build: "bg-emerald-500/15 text-emerald-700 dark:text-[#22C55E]",
-  Explore: "bg-amber-500/15 text-amber-700 dark:text-[#F59E0B]",
-  Practice: "bg-teal-500/15 text-teal-700 dark:text-[#14B8A6]",
-};
-
-const PRIORITY_STYLES: Record<WeeklyActionItem["priority"], string> = {
-  High: "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300",
-  Medium: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-[#F59E0B]",
-  Low: "border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
-};
-
 export default function WeeklyPlanPage() {
   const { showToast } = useToast();
   const { state, mounted } = useCareerState();
   const [regenerating, setRegenerating] = useState(false);
   const [replanning, setReplanning] = useState(false);
 
-  // Replan controls
   const [showReplanForm, setShowReplanForm] = useState(false);
   const [newHoursOverride, setNewHoursOverride] = useState<number | null>(null);
   const [replanReason, setReplanReason] =
     useState<MissedReason>("examinations");
   const [reasonNote, setReasonNote] = useState("");
 
-  // Missed task inline reporter
   const [reportingTask, setReportingTask] = useState<WeeklyActionItem | null>(
     null
   );
@@ -90,7 +76,6 @@ export default function WeeklyPlanPage() {
     (state.profile && state.profile.weeklyHours > 4
       ? 3
       : (state.profile?.weeklyHours ?? 3));
-  const setNewHours = (h: number) => setNewHoursOverride(h);
 
   const generateWeeklyPlan = useCallback(
     async (
@@ -193,13 +178,14 @@ export default function WeeklyPlanPage() {
     regenerating ||
     (Boolean(state.profile && state.selectedCareer) && !state.weeklyPlan);
 
-  const handleToggleWeekly = (id: string) => {
-    toggleWeeklyItem(id);
-  };
-
   const handleSubmitReplan = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!state.profile || !state.selectedCareer || !state.roadmap || !state.weeklyPlan) {
+    if (
+      !state.profile ||
+      !state.selectedCareer ||
+      !state.roadmap ||
+      !state.weeklyPlan
+    ) {
       return;
     }
     setReplanning(true);
@@ -251,19 +237,6 @@ export default function WeeklyPlanPage() {
     }
   };
 
-  const handleApproveProposal = () => {
-    approveReplanProposal();
-    showToast(
-      "Approved revised plan! Completed milestones & tasks were preserved.",
-      "success"
-    );
-  };
-
-  const handleRejectProposal = () => {
-    rejectReplanProposal();
-    showToast("Kept your existing weekly plan.", "info");
-  };
-
   const handleReportMissedSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportingTask) return;
@@ -279,7 +252,7 @@ export default function WeeklyPlanPage() {
     setMissedNote("");
     setShowReplanForm(true);
     showToast(
-      "Feedback saved! Adjust your weekly hours or click Generate Revised Plan below.",
+      "Feedback saved! Adjust your weekly hours or click Generate Proposed Plan below.",
       "warning"
     );
   };
@@ -293,6 +266,10 @@ export default function WeeklyPlanPage() {
   const tasks = weeklyPlan?.actionItems ?? [];
   const completedTasks = tasks.filter((t) => tickedWeekly.includes(t.id));
   const pendingTasks = tasks.filter((t) => !tickedWeekly.includes(t.id));
+  const completedMinutes = completedTasks.reduce(
+    (sum, t) => sum + t.estimatedMinutes,
+    0
+  );
   const remainingMinutes = pendingTasks.reduce(
     (sum, t) => sum + t.estimatedMinutes,
     0
@@ -307,13 +284,14 @@ export default function WeeklyPlanPage() {
       actions={
         weeklyPlan && (
           <div className="flex items-center gap-2">
-            <SourceBadge source={state?.weeklyPlanSource} />
+            <SourceBadge source={state.weeklyPlanSource} />
             <button
               type="button"
+              aria-expanded={showReplanForm}
               onClick={() => setShowReplanForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#14B8A6] px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:brightness-105"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-teal-800 dark:bg-[#14B8A6] dark:text-slate-950"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
               Replan My Week
             </button>
           </div>
@@ -321,23 +299,13 @@ export default function WeeklyPlanPage() {
       }
     >
       {(!career || !profile) && !loading ? (
-        <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#111827]">
-          <CalendarCheck className="mx-auto mb-3 h-10 w-10 text-[#8B5CF6]" />
-          <h2 className="text-xl font-extrabold">
-            Select a career to activate your AI Career Agent
-          </h2>
-          <p className="mt-2 text-xs text-slate-600 dark:text-[#94A3B8]">
-            Discover your top 3 careers and choose one to unlock personalized
-            weekly sprints and adaptive replanning.
-          </p>
-          <Link
-            href="/discover"
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-xs font-bold text-white"
-          >
-            <Compass className="h-4 w-4" />
-            Go to Discover
-          </Link>
-        </section>
+        <EmptyStateCard
+          icon={CalendarCheck}
+          title="Select a career to activate your AI Career Agent"
+          description="Discover your top 3 careers and choose one to unlock personalized weekly sprints and adaptive replanning."
+          primaryHref="/discover"
+          primaryLabel="Go to Discover"
+        />
       ) : loading || !weeklyPlan ? (
         <LoadingSkeleton
           title="AI Career Agent is running Observe → Analyze → Prioritize → Plan..."
@@ -346,152 +314,50 @@ export default function WeeklyPlanPage() {
         />
       ) : (
         <div className="space-y-6">
-          {/* Adaptive Replanning Control Panel */}
           {showReplanForm && (
-            <section className="rounded-2xl border border-teal-500/40 bg-white p-5 shadow-md dark:bg-[#111827] sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-extrabold">
-                    Adaptive Replanning · Update Your Availability or Constraints
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-600 dark:text-[#94A3B8]">
-                    Your {state?.tickedMilestones.length ?? 0} completed
-                    milestone(s) and {completedTasks.length} completed weekly
-                    task(s) will remain preserved.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewHours(3);
-                    setReplanReason("examinations");
-                    setReasonNote("Upcoming school examinations");
-                  }}
-                  className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[11px] font-bold text-amber-700 dark:text-[#F59E0B]"
-                >
-                  Preset: School Exams (3 hrs/wk)
-                </button>
-              </div>
-
-              <form onSubmit={handleSubmitReplan} className="mt-4 space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#090E1A]/60">
-                    <div className="flex items-center justify-between text-xs font-bold">
-                      <label htmlFor="replan-hours">
-                        Updated Weekly Study Budget
-                      </label>
-                      <span className="text-[#14B8A6]">
-                        {newHours} hrs ({newHours * 60} mins)
-                      </span>
-                    </div>
-                    <input
-                      id="replan-hours"
-                      type="range"
-                      min={1}
-                      max={20}
-                      value={newHours}
-                      onChange={(e) => setNewHours(Number(e.target.value))}
-                      className="mt-2.5 w-full accent-[#14B8A6]"
-                    />
-                    <p className="mt-1 text-[11px] text-slate-500 dark:text-[#94A3B8]">
-                      Previous availability: {profile?.weeklyHours} hrs/week
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#090E1A]/60">
-                    <label
-                      htmlFor="replan-reason"
-                      className="mb-1.5 block text-xs font-bold"
-                    >
-                      Why are you replanning?
-                    </label>
-                    <select
-                      id="replan-reason"
-                      value={replanReason}
-                      onChange={(e) =>
-                        setReplanReason(e.target.value as MissedReason)
-                      }
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold dark:border-slate-700 dark:bg-[#111827]"
-                    >
-                      <option value="examinations">
-                        Upcoming school examinations
-                      </option>
-                      <option value="lack_of_time">
-                        Less free time this week
-                      </option>
-                      <option value="difficulty">
-                        Current tasks felt too difficult
-                      </option>
-                      <option value="unavailable_resources">
-                        Tools / resources unavailable
-                      </option>
-                      <option value="custom">
-                        Completed milestone / other priority shift
-                      </option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="replan-note"
-                    className="mb-1 block text-xs font-semibold"
-                  >
-                    Optional Note for the AI Agent
-                  </label>
-                  <input
-                    id="replan-note"
-                    type="text"
-                    maxLength={200}
-                    value={reasonNote}
-                    onChange={(e) => setReasonNote(e.target.value)}
-                    placeholder="e.g., Unit tests next week, want to keep coding momentum lightly..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#090E1A]"
-                  />
-                </div>
-
-                <div className="flex flex-wrap justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowReplanForm(false)}
-                    className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold dark:border-slate-700"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={replanning}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#8B5CF6] px-5 py-2 text-xs font-bold text-white hover:bg-violet-600 disabled:opacity-50"
-                  >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 ${
-                        replanning ? "animate-spin" : ""
-                      }`}
-                    />
-                    {replanning
-                      ? "Analyzing & Rebalancing..."
-                      : "Generate Proposed Plan"}
-                  </button>
-                </div>
-              </form>
-            </section>
-          )}
-
-          {/* Pending Approval Diff Panel: What Changed and Why */}
-          {state?.pendingReplanProposal && (
-            <WhatChangedPanel
-              proposal={state.pendingReplanProposal}
-              onApprove={handleApproveProposal}
-              onReject={handleRejectProposal}
+            <ReplanFormPanel
+              previousHours={profile?.weeklyHours ?? 7}
+              completedMilestonesCount={state.tickedMilestones.length}
+              completedTasksCount={completedTasks.length}
+              newHours={newHours}
+              replanReason={replanReason}
+              reasonNote={reasonNote}
+              replanning={replanning}
+              onChangeHours={setNewHoursOverride}
+              onChangeReason={setReplanReason}
+              onChangeNote={setReasonNote}
+              onApplyPresetExams={() => {
+                setNewHoursOverride(3);
+                setReplanReason("examinations");
+                setReasonNote("Upcoming school examinations");
+              }}
+              onCancel={() => setShowReplanForm(false)}
+              onSubmit={handleSubmitReplan}
             />
           )}
 
-          {/* Top Grid: Weekly Progress Ring + Agent Coaching Note */}
+          {state.pendingReplanProposal && (
+            <WhatChangedPanel
+              proposal={state.pendingReplanProposal}
+              onApprove={() => {
+                approveReplanProposal();
+                showToast(
+                  "Approved revised plan! Completed milestones & tasks were preserved.",
+                  "success"
+                );
+              }}
+              onReject={() => {
+                rejectReplanProposal();
+                showToast("Kept your existing weekly plan.", "info");
+              }}
+            />
+          )}
+
           <div className="grid gap-5 lg:grid-cols-3">
             <section className="flex flex-col items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-center dark:border-slate-800 dark:bg-[#111827]">
               <div className="w-full text-left">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/15 px-2.5 py-1 text-[11px] font-bold text-violet-700 dark:text-violet-300">
-                  <Bot className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/15 px-2.5 py-1 text-[11px] font-bold text-violet-800 dark:text-violet-300">
+                  <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                   {weeklyPlan.weekLabel}
                 </span>
                 <p className="mt-2 text-sm font-extrabold">{career?.title}</p>
@@ -507,7 +373,7 @@ export default function WeeklyPlanPage() {
 
               <div className="w-full space-y-2 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-slate-500 dark:text-[#94A3B8]">
+                  <span className="text-slate-600 dark:text-[#94A3B8]">
                     Study Budget
                   </span>
                   <span className="font-bold">
@@ -515,13 +381,23 @@ export default function WeeklyPlanPage() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500 dark:text-[#94A3B8]">
-                    Remaining Workload
+                  <span className="text-slate-600 dark:text-[#94A3B8]">
+                    Pending Workload
                   </span>
-                  <span className="font-bold text-[#14B8A6]">
+                  <span className="font-bold text-teal-800 dark:text-[#2DD4BF]">
                     {remainingMinutes} mins
                   </span>
                 </div>
+                {completedMinutes > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-600 dark:text-[#94A3B8]">
+                      Completed Effort
+                    </span>
+                    <span className="font-bold text-emerald-700 dark:text-[#22C55E]">
+                      {completedMinutes} mins done
+                    </span>
+                  </div>
+                )}
                 <button
                   type="button"
                   disabled={loading}
@@ -539,16 +415,15 @@ export default function WeeklyPlanPage() {
                   }}
                   className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2 text-xs font-bold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-[#1E293B]"
                 >
-                  <RefreshCw className="h-3.5 w-3.5" />
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   Regenerate Fresh Week
                 </button>
               </div>
             </section>
 
-            {/* Agent Coaching & Task List */}
             <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827] lg:col-span-2">
               <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-violet-800 dark:text-violet-300">
                   Personal AI Career Agent Coaching Note
                 </p>
                 <p className="mt-1.5 text-sm leading-relaxed">
@@ -557,236 +432,121 @@ export default function WeeklyPlanPage() {
               </div>
 
               <div className="mt-5 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-extrabold">
-                    Action Plan ({tasks.length} tasks ·{" "}
-                    {weeklyPlan.totalPlannedMinutes}m planned)
+                    Action Plan ({pendingTasks.length} pending ·{" "}
+                    {remainingMinutes}m remaining
+                    {completedTasks.length > 0
+                      ? `, ${completedTasks.length} preserved`
+                      : ""}
+                    )
                   </h2>
                   <Link
                     href="/roadmap"
-                    className="text-xs font-semibold text-[#8B5CF6] hover:underline"
+                    className="text-xs font-semibold text-violet-700 hover:underline dark:text-[#2DD4BF]"
                   >
-                    Milestones ({state?.tickedMilestones.length ?? 0}) →
+                    Milestones ({state.tickedMilestones.length}) →
                   </Link>
                 </div>
 
-                {tasks.map((item, idx) => {
-                  const done = tickedWeekly.includes(item.id);
-                  return (
-                    <div
-                      key={item.id}
-                      className={`rounded-2xl border p-4 transition ${
-                        done
-                          ? "border-emerald-500/40 bg-emerald-500/5"
-                          : "border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-[#090E1A]/60"
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleWeekly(item.id)}
-                          aria-label={
-                            done
-                              ? `Mark "${item.title}" incomplete`
-                              : `Mark "${item.title}" complete`
-                          }
-                          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-xs font-bold ${
-                            done
-                              ? "border-[#22C55E] bg-[#22C55E] text-slate-950"
-                              : "border-slate-400 bg-white text-slate-500 dark:border-slate-600 dark:bg-[#111827]"
-                          }`}
-                        >
-                          {done ? (
-                            <Check className="h-3.5 w-3.5 stroke-[3]" />
-                          ) : (
-                            idx + 1
-                          )}
-                        </button>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p
-                              className={`text-sm font-bold ${
-                                done ? "line-through opacity-80" : ""
-                              }`}
-                            >
-                              {item.title}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                                  PRIORITY_STYLES[item.priority]
-                                }`}
-                              >
-                                {item.priority}
-                              </span>
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                  CATEGORY_STYLES[item.category]
-                                }`}
-                              >
-                                {item.category}
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-[#94A3B8]">
-                                <Clock className="h-3 w-3 text-[#14B8A6]" />
-                                {item.estimatedMinutes}m · {item.suggestedDay}
-                              </span>
-                            </div>
-                          </div>
-
-                          <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
-                            {item.description}
-                          </p>
-
-                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-[#94A3B8]">
-                            <span>
-                              <strong className="text-slate-700 dark:text-slate-300">
-                                Skill:
-                              </strong>{" "}
-                              {item.relatedSkill}
-                            </span>
-                            <span>
-                              <strong className="text-slate-700 dark:text-slate-300">
-                                Done when:
-                              </strong>{" "}
-                              {item.completionCriteria}
-                            </span>
-                          </div>
-
-                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2 text-[11px] dark:border-slate-800">
-                            <span className="text-teal-700 dark:text-[#14B8A6]">
-                              Why now: {item.reason}
-                            </span>
-                            {!done && (
-                              <button
-                                type="button"
-                                onClick={() => setReportingTask(item)}
-                                className="inline-flex items-center gap-1 font-semibold text-amber-700 hover:underline dark:text-[#F59E0B]"
-                              >
-                                <AlertTriangle className="h-3 w-3" />
-                                Missed / Too Hard?
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {tasks.map((item, idx) => (
+                  <WeeklyTaskCard
+                    key={item.id}
+                    item={item}
+                    index={idx}
+                    done={tickedWeekly.includes(item.id)}
+                    onToggle={toggleWeeklyItem}
+                    onReportObstacle={setReportingTask}
+                  />
+                ))}
               </div>
             </section>
           </div>
 
-          {/* 8-Step Agent Reasoning Trace */}
-          {weeklyPlan.agentTrace && weeklyPlan.agentTrace.length > 0 && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-              <h2 className="text-sm font-extrabold">
-                AI Career Agent Workflow Trace (Observe → Confirm)
-              </h2>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#94A3B8]">
-                Every planning cycle validates study-time limits and milestone
-                dependencies transparently against your live state.
-              </p>
-              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {weeklyPlan.agentTrace.map((step) => (
-                  <div
-                    key={step.stage}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#090E1A]/60"
-                  >
-                    <span className="text-[10px] font-extrabold tracking-wider text-[#8B5CF6]">
-                      {step.stage}
-                    </span>
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-[#94A3B8]">
-                      {step.summary}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          <AgentTraceGrid steps={weeklyPlan.agentTrace} />
         </div>
       )}
 
-      {/* Missed Task / Obstacle Reporting Modal */}
-      {reportingTask && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-        >
-          <form
-            onSubmit={handleReportMissedSubmit}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827]"
+      <ModalDialog
+        open={Boolean(reportingTask)}
+        onClose={() => setReportingTask(null)}
+        title={
+          reportingTask
+            ? `Report Obstacle for "${reportingTask.title}"`
+            : "Report Obstacle"
+        }
+        titleId="missed-task-title"
+        descriptionId="missed-task-desc"
+      >
+        <form onSubmit={handleReportMissedSubmit} className="mt-2 space-y-4">
+          <p
+            id="missed-task-desc"
+            className="text-xs text-slate-600 dark:text-[#94A3B8]"
           >
-            <h3 className="text-base font-extrabold">
-              Report Obstacle for &ldquo;{reportingTask.title}&rdquo;
-            </h3>
-            <p className="mt-1 text-xs text-slate-600 dark:text-[#94A3B8]">
-              Tell CareerPilot AI why this task was missed or blocked so your
-              next plan adapts realistically.
-            </p>
-            <div className="mt-4 space-y-3">
-              <div>
-                <label
-                  htmlFor="missed-reason"
-                  className="mb-1 block text-xs font-semibold"
-                >
-                  Reason
-                </label>
-                <select
-                  id="missed-reason"
-                  value={missedReason}
-                  onChange={(e) =>
-                    setMissedReason(e.target.value as MissedReason)
-                  }
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#090E1A]"
-                >
-                  <option value="examinations">Upcoming examinations</option>
-                  <option value="lack_of_time">Lack of time</option>
-                  <option value="difficulty">Topic felt too difficult</option>
-                  <option value="unavailable_resources">
-                    Resource or device unavailable
-                  </option>
-                  <option value="custom">Other</option>
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor="missed-note"
-                  className="mb-1 block text-xs font-semibold"
-                >
-                  Details (optional)
-                </label>
-                <input
-                  id="missed-note"
-                  type="text"
-                  maxLength={180}
-                  value={missedNote}
-                  onChange={(e) => setMissedNote(e.target.value)}
-                  placeholder="e.g., Math test on Friday"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#090E1A]"
-                />
-              </div>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setReportingTask(null)}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold dark:border-slate-700"
+            Tell CareerPilot AI why this task was missed or blocked so your next
+            plan adapts realistically.
+          </p>
+          <div className="space-y-3">
+            <div>
+              <label
+                htmlFor="missed-reason"
+                className="mb-1 block text-xs font-semibold"
               >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#8B5CF6] px-4 py-2 text-xs font-bold text-white"
+                Reason
+              </label>
+              <select
+                id="missed-reason"
+                value={missedReason}
+                onChange={(e) =>
+                  setMissedReason(e.target.value as MissedReason)
+                }
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#090E1A]"
               >
-                Save & Replan
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+                <option value="examinations">Upcoming examinations</option>
+                <option value="lack_of_time">Lack of time</option>
+                <option value="difficulty">Topic felt too difficult</option>
+                <option value="unavailable_resources">
+                  Resource or device unavailable
+                </option>
+                <option value="custom">Other</option>
+              </select>
             </div>
-          </form>
-        </div>
-      )}
+            <div>
+              <label
+                htmlFor="missed-note"
+                className="mb-1 block text-xs font-semibold"
+              >
+                Details (optional)
+              </label>
+              <input
+                id="missed-note"
+                type="text"
+                maxLength={180}
+                value={missedNote}
+                onChange={(e) => setMissedNote(e.target.value)}
+                placeholder="e.g., Math test on Friday"
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#090E1A]"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setReportingTask(null)}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold dark:border-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-700"
+            >
+              Save & Replan
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </AppShell>
   );
 }

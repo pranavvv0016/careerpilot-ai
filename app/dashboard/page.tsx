@@ -17,15 +17,13 @@ import {
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { EmptyStateCard } from "@/components/EmptyStateCard";
 import { NextBestActionCard } from "@/components/NextBestActionCard";
 import { ProgressRing } from "@/components/ProgressRing";
 import { ReadinessGauge } from "@/components/ReadinessGauge";
 import { SourceBadge } from "@/components/SourceBadge";
 import { useToast } from "@/components/ToastProvider";
-import {
-  analyzeSkillGaps,
-  computeCareerReadiness,
-} from "@/lib/career-dna";
+import { analyzeSkillGaps, computeCareerReadiness } from "@/lib/career-dna";
 import {
   buildDeterministicRoadmap,
   buildDeterministicWeeklyPlan,
@@ -72,25 +70,26 @@ export default function DashboardPage() {
     }
   }, [mounted, state.profile, state.selectedCareer, state.roadmap]);
 
-  const readiness = useMemo(() => {
-    if (!state) return null;
-    return computeCareerReadiness({
-      skillAssessments: state.skillAssessments,
-      roadmap: state.roadmap,
-      tickedMilestones: state.tickedMilestones,
-      completedProjectChecklist: state.completedProjectChecklist,
-    });
-  }, [state]);
+  const readiness = useMemo(
+    () =>
+      computeCareerReadiness({
+        skillAssessments: state.skillAssessments,
+        roadmap: state.roadmap,
+        tickedMilestones: state.tickedMilestones,
+        completedProjectChecklist: state.completedProjectChecklist,
+      }),
+    [state]
+  );
 
-  const skillGaps = useMemo(() => {
-    if (!state) return [];
-    return analyzeSkillGaps(state.skillAssessments, state.roadmap);
-  }, [state]);
+  const skillGaps = useMemo(
+    () => analyzeSkillGaps(state.skillAssessments, state.roadmap),
+    [state.skillAssessments, state.roadmap]
+  );
 
-  const nextBestAction = useMemo(() => {
-    if (!state) return null;
-    return deriveNextBestAction(state, altOffset);
-  }, [state, altOffset]);
+  const nextBestAction = useMemo(
+    () => deriveNextBestAction(state, altOffset),
+    [state, altOffset]
+  );
 
   const handleLoadRavi = () => {
     saveProfileAndResetFlow(DEMO_RAVI_PROFILE);
@@ -116,7 +115,10 @@ export default function DashboardPage() {
   const handlePostponeNextAction = (action: NextBestAction) => {
     const idToPostpone = action.sourceTaskId ?? action.id;
     postponeActionItem(idToPostpone);
-    showToast("Postponed action—showing your next highest-priority step.", "info");
+    showToast(
+      "Postponed action—showing your next highest-priority step.",
+      "info"
+    );
   };
 
   const handleReportDifficulty = (action: NextBestAction) => {
@@ -136,7 +138,11 @@ export default function DashboardPage() {
   if (!mounted) {
     return (
       <AppShell title="CareerPilot AI Dashboard">
-        <div className="h-40 animate-pulse-soft rounded-2xl bg-slate-200 dark:bg-[#111827]" />
+        <div
+          role="status"
+          aria-label="Loading dashboard"
+          className="h-40 animate-pulse-soft rounded-2xl bg-slate-200 dark:bg-[#111827]"
+        />
       </AppShell>
     );
   }
@@ -147,33 +153,17 @@ export default function DashboardPage() {
         title="Welcome to CareerPilot AI"
         subtitle="Your Adaptive AI Career Operating System"
       >
-        <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#111827]">
-          <Sparkles className="mx-auto mb-3 h-10 w-10 text-[#8B5CF6]" />
-          <h2 className="text-xl font-extrabold">
-            Start Your Connected Career Journey
-          </h2>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
-            Create a student profile in 4 quick steps or load Ravi&apos;s demo
-            profile to explore Career DNA, adaptive roadmaps, skill gaps, and
-            live weekly replanning.
-          </p>
-          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href="/onboarding"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-xs font-bold text-white"
-            >
-              Create Student Profile
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <button
-              type="button"
-              onClick={handleLoadRavi}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-2.5 text-xs font-bold dark:border-slate-700"
-            >
-              Try Demo Student (Ravi)
-            </button>
-          </div>
-        </section>
+        <EmptyStateCard
+          icon={Sparkles}
+          title="Start Your Connected Career Journey"
+          description="Create a student profile in 4 quick steps or load Ravi's demo profile to explore Career DNA, adaptive roadmaps, skill gaps, and live weekly replanning."
+          primaryHref="/onboarding"
+          primaryLabel="Create Student Profile"
+          secondaryAction={{
+            label: "Try Demo Student (Ravi)",
+            onClick: handleLoadRavi,
+          }}
+        />
       </AppShell>
     );
   }
@@ -184,23 +174,13 @@ export default function DashboardPage() {
         title={`Hello, ${state.profile.name}`}
         subtitle="Select one of your 3 career recommendations to unlock your full dashboard"
       >
-        <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#111827]">
-          <Compass className="mx-auto mb-3 h-10 w-10 text-[#14B8A6]" />
-          <h2 className="text-xl font-extrabold">
-            Next Step: Choose a Career Direction
-          </h2>
-          <p className="mt-2 text-xs text-slate-600 dark:text-[#94A3B8]">
-            Your profile and Career DNA are ready. Compare your 3 matched
-            career pathways and pick one to generate your roadmap & weekly plan.
-          </p>
-          <Link
-            href="/discover"
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-xs font-bold text-white"
-          >
-            Open Career Discovery
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </section>
+        <EmptyStateCard
+          icon={Compass}
+          title="Next Step: Choose a Career Direction"
+          description="Your profile and Career DNA are ready. Compare your 3 matched career pathways and pick one to generate your roadmap & weekly plan."
+          primaryHref="/discover"
+          primaryLabel="Open Career Discovery"
+        />
       </AppShell>
     );
   }
@@ -219,6 +199,9 @@ export default function DashboardPage() {
   const weeklyDoneCount = weeklyTasks.filter((t) =>
     state.tickedWeeklyItems.includes(t.id)
   ).length;
+  const pendingMinutes = weeklyTasks
+    .filter((t) => !state.tickedWeeklyItems.includes(t.id))
+    .reduce((sum, t) => sum + t.estimatedMinutes, 0);
   const weeklyPct =
     weeklyTasks.length > 0 ? (weeklyDoneCount / weeklyTasks.length) * 100 : 0;
 
@@ -236,16 +219,15 @@ export default function DashboardPage() {
           <SourceBadge source={state.weeklyPlanSource ?? state.roadmapSource} />
           <Link
             href="/weekly-plan"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#8B5CF6] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-violet-600"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-violet-700"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Replan Week
           </Link>
         </div>
       }
     >
       <div className="space-y-6">
-        {/* Next Best Action Engine */}
         <NextBestActionCard
           action={nextBestAction}
           onComplete={handleCompleteNextAction}
@@ -254,18 +236,19 @@ export default function DashboardPage() {
           onRequestAlternative={() => setAltOffset((o) => o + 1)}
         />
 
-        {/* Core KPI Grid */}
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {readiness && <ReadinessGauge readiness={readiness} />}
+          <ReadinessGauge readiness={readiness} />
 
-          {/* Weekly Progress Ring */}
-          <section className="flex flex-col items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-center dark:border-slate-800 dark:bg-[#111827]">
+          <section
+            aria-label="Weekly action plan progress"
+            className="flex flex-col items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 text-center dark:border-slate-800 dark:bg-[#111827]"
+          >
             <div className="w-full text-left">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/10 px-2.5 py-1 text-[11px] font-bold text-violet-700 dark:text-violet-300">
-                <CalendarCheck className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/10 px-2.5 py-1 text-[11px] font-bold text-violet-800 dark:text-violet-300">
+                <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 Weekly Action Plan
               </span>
-              <p className="mt-1.5 text-xs text-slate-500 dark:text-[#94A3B8]">
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-[#94A3B8]">
                 {state.weeklyPlan?.weekLabel ?? "Ready to generate"}
               </p>
             </div>
@@ -280,10 +263,9 @@ export default function DashboardPage() {
 
             <div className="w-full space-y-2">
               <div className="flex justify-between text-xs text-slate-600 dark:text-[#94A3B8]">
-                <span>Planned Effort</span>
+                <span>Pending Effort</span>
                 <span className="font-bold text-slate-900 dark:text-[#F8FAFC]">
-                  {state.weeklyPlan?.totalPlannedMinutes ?? 0} /{" "}
-                  {state.profile.weeklyHours * 60} mins
+                  {pendingMinutes} / {state.profile.weeklyHours * 60} mins
                 </span>
               </div>
               <Link
@@ -291,16 +273,18 @@ export default function DashboardPage() {
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2 text-xs font-bold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-[#1E293B]"
               >
                 Open AI Career Agent
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           </section>
 
-          {/* AI Agent Insight & Future Simulator Shortcut */}
-          <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
+          <section
+            aria-label="AI Career Agent insights"
+            className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]"
+          >
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/10 px-2.5 py-1 text-[11px] font-bold text-teal-700 dark:text-[#14B8A6]">
-                <Bot className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/10 px-2.5 py-1 text-[11px] font-bold text-teal-800 dark:text-[#2DD4BF]">
+                <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                 AI Career Agent Insight
               </span>
               <p className="mt-3 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
@@ -312,50 +296,57 @@ export default function DashboardPage() {
             <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
               <Link
                 href="/simulator"
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold hover:border-[#14B8A6] dark:border-slate-700 dark:bg-[#1E293B]/60"
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold hover:border-teal-600 dark:border-slate-700 dark:bg-[#1E293B]/60"
               >
                 <span className="flex items-center gap-1.5">
-                  <GitBranch className="h-3.5 w-3.5 text-[#14B8A6]" />
+                  <GitBranch
+                    className="h-3.5 w-3.5 text-teal-700 dark:text-[#2DD4BF]"
+                    aria-hidden="true"
+                  />
                   Explore Possible Futures
                 </span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
                 href="/discover"
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold hover:border-[#8B5CF6] dark:border-slate-700 dark:bg-[#1E293B]/60"
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold hover:border-violet-600 dark:border-slate-700 dark:bg-[#1E293B]/60"
               >
                 <span className="flex items-center gap-1.5">
-                  <Compass className="h-3.5 w-3.5 text-[#8B5CF6]" />
+                  <Compass
+                    className="h-3.5 w-3.5 text-violet-700 dark:text-[#8B5CF6]"
+                    aria-hidden="true"
+                  />
                   Career DNA & Comparison
                 </span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           </section>
         </div>
 
-        {/* Second Row: Upcoming Milestones, Top Skill Gaps, Practical Project */}
         <div className="grid gap-5 lg:grid-cols-3">
-          {/* Upcoming Milestones */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-1.5 text-sm font-bold">
-                <Map className="h-4 w-4 text-[#8B5CF6]" />
+                <Map
+                  className="h-4 w-4 text-violet-700 dark:text-[#8B5CF6]"
+                  aria-hidden="true"
+                />
                 Upcoming Milestones
               </h2>
               <Link
                 href="/roadmap"
-                className="text-xs font-semibold text-[#8B5CF6] hover:underline"
+                className="text-xs font-semibold text-violet-700 hover:underline dark:text-violet-300"
               >
                 View All
               </Link>
             </div>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+            <p className="mt-1 text-[11px] text-slate-600 dark:text-[#94A3B8]">
               {state.tickedMilestones.length} of {allMilestones.length} completed
             </p>
             <div className="mt-3 space-y-2.5">
               {upcomingMilestones.length === 0 ? (
-                <p className="text-xs text-[#22C55E]">
+                <p className="text-xs font-semibold text-emerald-700 dark:text-[#22C55E]">
                   All current roadmap milestones completed!
                 </p>
               ) : (
@@ -365,7 +356,7 @@ export default function DashboardPage() {
                     className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#090E1A]/60"
                   >
                     <p className="text-xs font-bold">{m.title}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                    <p className="mt-0.5 text-[11px] text-slate-600 dark:text-[#94A3B8]">
                       {m.timeframe} · {m.estimatedEffort}
                     </p>
                   </div>
@@ -374,53 +365,68 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          {/* Skill Development Snapshot */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-1.5 text-sm font-bold">
-                <Wrench className="h-4 w-4 text-[#14B8A6]" />
+                <Wrench
+                  className="h-4 w-4 text-teal-700 dark:text-[#2DD4BF]"
+                  aria-hidden="true"
+                />
                 Skill Priorities
               </h2>
               <Link
                 href="/roadmap"
-                className="text-xs font-semibold text-[#14B8A6] hover:underline"
+                className="text-xs font-semibold text-teal-800 hover:underline dark:text-[#2DD4BF]"
               >
                 Update Levels
               </Link>
             </div>
             <div className="mt-3 space-y-3">
-              {skillGaps.slice(0, 4).map((g) => (
-                <div key={g.skillName}>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span className="truncate font-semibold pr-2">
-                      {g.skillName}
-                    </span>
-                    <span className="shrink-0 text-slate-500 dark:text-[#94A3B8]">
-                      {g.currentLevel}/{g.targetLevel}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1E293B]">
+              {skillGaps.slice(0, 4).map((g) => {
+                const skillPct = Math.min(
+                  100,
+                  Math.round((g.currentLevel / g.targetLevel) * 100)
+                );
+                return (
+                  <div key={g.skillName}>
+                    <div className="mb-1 flex justify-between text-xs">
+                      <span className="truncate pr-2 font-semibold">
+                        {g.skillName}
+                      </span>
+                      <span className="shrink-0 text-slate-600 dark:text-[#94A3B8]">
+                        {g.currentLevel}/{g.targetLevel}
+                      </span>
+                    </div>
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#14B8A6]"
-                      style={{
-                        width: `${Math.min(100, (g.currentLevel / g.targetLevel) * 100)}%`,
-                      }}
-                    />
+                      role="progressbar"
+                      aria-valuenow={skillPct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${g.skillName} readiness: ${skillPct}%`}
+                      className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1E293B]"
+                    >
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#14B8A6]"
+                        style={{ width: `${skillPct}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
-          {/* Recommended Practical Project */}
           <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
             <div>
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-1.5 text-sm font-bold">
-                  <Lightbulb className="h-4 w-4 text-[#F59E0B]" />
+                  <Lightbulb
+                    className="h-4 w-4 text-amber-700 dark:text-[#F59E0B]"
+                    aria-hidden="true"
+                  />
                   Practical Project
                 </h2>
-                <span className="text-xs font-bold text-[#14B8A6]">
+                <span className="text-xs font-bold text-teal-800 dark:text-[#2DD4BF]">
                   {projectDone}/{projectChecklist.length} steps
                 </span>
               </div>
@@ -433,22 +439,24 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/roadmap"
-              className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-500/40 bg-teal-500/10 py-2 text-xs font-bold text-teal-700 hover:bg-teal-500/20 dark:text-[#14B8A6]"
+              className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-500/40 bg-teal-500/10 py-2 text-xs font-bold text-teal-800 hover:bg-teal-500/20 dark:text-[#2DD4BF]"
             >
               Open Project Checklist
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </section>
         </div>
 
-        {/* Recent Progress Activity */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
           <h2 className="flex items-center gap-2 text-sm font-bold">
-            <Activity className="h-4 w-4 text-[#8B5CF6]" />
+            <Activity
+              className="h-4 w-4 text-violet-700 dark:text-[#8B5CF6]"
+              aria-hidden="true"
+            />
             Recent Progress Log
           </h2>
           {state.recentProgress.length === 0 ? (
-            <p className="mt-2 text-xs text-slate-500 dark:text-[#94A3B8]">
+            <p className="mt-2 text-xs text-slate-600 dark:text-[#94A3B8]">
               Complete a task, milestone, or skill check-in to record real
               progress here.
             </p>
@@ -460,7 +468,7 @@ export default function DashboardPage() {
                   className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
                 >
                   <span>{entry.summary}</span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-slate-600 dark:text-slate-400">
                     {new Date(entry.timestamp).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",

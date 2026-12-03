@@ -38,6 +38,13 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#F8FAFC] text-slate-900 dark:bg-[#090E1A] dark:text-[#F8FAFC]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-violet-600 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
       {/* Subtle top glow */}
       <div
         aria-hidden="true"
@@ -49,14 +56,17 @@ export default function LandingPage() {
       {/* Header */}
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#8B5CF6] text-white shadow-sm">
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm"
+          >
             <Sparkles className="h-5 w-5" />
           </span>
           <div>
             <span className="block text-base font-extrabold tracking-tight">
               CareerPilot AI
             </span>
-            <span className="block text-[11px] font-medium text-slate-500 dark:text-[#94A3B8]">
+            <span className="block text-[11px] font-medium text-slate-600 dark:text-[#94A3B8]">
               Your Future, Engineered.
             </span>
           </div>
@@ -66,7 +76,7 @@ export default function LandingPage() {
           {savedName && (
             <Link
               href={hasSelectedCareer ? "/dashboard" : "/discover"}
-              className="hidden rounded-xl border border-violet-500/30 bg-violet-500/10 px-3.5 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-500/20 dark:text-violet-300 sm:inline-flex"
+              className="hidden rounded-xl border border-violet-500/30 bg-violet-500/10 px-3.5 py-2 text-xs font-semibold text-violet-800 transition hover:bg-violet-500/20 dark:text-violet-300 sm:inline-flex"
             >
               Open {savedName}&apos;s Workspace →
             </Link>
@@ -80,25 +90,29 @@ export default function LandingPage() {
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:bg-[#1E293B]"
           >
             {theme === "dark" ? (
-              <Sun className="h-4 w-4 text-[#F59E0B]" />
+              <Sun className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
             ) : (
-              <Moon className="h-4 w-4" />
+              <Moon className="h-4 w-4" aria-hidden="true" />
             )}
           </button>
         </div>
       </header>
 
       {/* Hero */}
-      <main className="relative z-10 mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-14">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="relative z-10 mx-auto max-w-6xl px-4 pt-8 pb-16 outline-none sm:px-6 sm:pt-14"
+      >
         <div className="mx-auto max-w-3xl text-center">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-3.5 py-1.5 text-xs font-semibold text-teal-700 dark:text-[#14B8A6]">
-            <Sparkles className="h-3.5 w-3.5" />
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-3.5 py-1.5 text-xs font-semibold text-teal-800 dark:text-[#2DD4BF]">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Adaptive AI Career Operating System · Built for Indian Students
           </div>
 
           <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl">
             From Career Confusion to{" "}
-            <span className="bg-gradient-to-r from-[#8B5CF6] to-[#14B8A6] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#7C3AED] to-[#0D9488] bg-clip-text text-transparent dark:from-[#8B5CF6] dark:to-[#2DD4BF]">
               Career Clarity.
             </span>
           </h1>
@@ -114,25 +128,28 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={handleStartFresh}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#8B5CF6] px-7 py-3.5 text-sm font-bold text-white shadow-md shadow-violet-500/20 transition hover:bg-violet-600"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-violet-600 px-7 py-3.5 text-sm font-bold text-white shadow-md shadow-violet-500/20 transition hover:bg-violet-700"
             >
               Start Your Journey
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={handleDemoStudent}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 transition hover:border-[#14B8A6] hover:bg-slate-50 dark:border-slate-700 dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:bg-[#1E293B]"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 transition hover:border-teal-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:bg-[#1E293B]"
             >
-              <Sparkles className="h-4 w-4 text-[#14B8A6]" />
+              <Sparkles
+                className="h-4 w-4 text-teal-700 dark:text-[#2DD4BF]"
+                aria-hidden="true"
+              />
               Try Demo Student (Ravi)
             </button>
           </div>
 
-          <p className="mt-3 text-xs text-slate-500 dark:text-[#94A3B8]">
+          <p className="mt-3 text-xs text-slate-600 dark:text-[#94A3B8]">
             One-click demo loads{" "}
-            <span className="font-semibold text-slate-700 dark:text-[#F8FAFC]">
+            <span className="font-semibold text-slate-800 dark:text-[#F8FAFC]">
               Ravi (16, Hyderabad, Class 10 completed, 7 hrs/week, low-cost tools)
             </span>{" "}
             — works live with Gemini AI or resilient local planning.
@@ -143,7 +160,7 @@ export default function LandingPage() {
               <span>Saved session found for {savedName}.</span>
               <Link
                 href={hasSelectedCareer ? "/dashboard" : "/discover"}
-                className="font-bold text-[#8B5CF6] hover:underline dark:text-[#14B8A6]"
+                className="font-bold text-violet-700 hover:underline dark:text-[#2DD4BF]"
               >
                 Resume Journey →
               </Link>
@@ -152,7 +169,10 @@ export default function LandingPage() {
         </div>
 
         {/* Connected Career OS Blocks */}
-        <section className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section
+          aria-label="Core CareerPilot AI Building Blocks"
+          className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
           {[
             {
               tag: "Block 1 · Discover",
@@ -183,13 +203,16 @@ export default function LandingPage() {
             return (
               <div
                 key={block.tag}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-[#8B5CF6]/50 dark:border-slate-800 dark:bg-[#111827]"
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-violet-500/50 dark:border-slate-800 dark:bg-[#111827]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-[#8B5CF6]">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 dark:text-[#8B5CF6]"
+                  >
                     <Icon className="h-4 w-4" />
                   </span>
-                  <span className="text-[11px] font-bold text-[#14B8A6]">
+                  <span className="text-[11px] font-bold text-teal-800 dark:text-[#2DD4BF]">
                     {block.tag}
                   </span>
                 </div>
@@ -203,13 +226,19 @@ export default function LandingPage() {
         </section>
 
         {/* Future Simulator + Privacy footer strip */}
-        <section className="mt-8 grid gap-4 lg:grid-cols-2">
+        <section
+          aria-label="Simulation and Student Privacy"
+          className="mt-8 grid gap-4 lg:grid-cols-2"
+        >
           <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-            <GitBranch className="mt-0.5 h-5 w-5 shrink-0 text-[#14B8A6]" />
+            <GitBranch
+              className="mt-0.5 h-5 w-5 shrink-0 text-teal-700 dark:text-[#2DD4BF]"
+              aria-hidden="true"
+            />
             <div>
-              <h3 className="text-sm font-bold">
+              <h2 className="text-sm font-bold">
                 Explore Your Possible Futures
-              </h3>
+              </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
                 Preview what happens if school exams reduce your study hours
                 from 7 to 3 hours/week, or if you compare Diploma, B.Tech, or
@@ -219,11 +248,14 @@ export default function LandingPage() {
           </div>
 
           <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#8B5CF6]" />
+            <ShieldCheck
+              className="mt-0.5 h-5 w-5 shrink-0 text-violet-700 dark:text-[#8B5CF6]"
+              aria-hidden="true"
+            />
             <div>
-              <h3 className="text-sm font-bold">
+              <h2 className="text-sm font-bold">
                 Student-Safe Privacy & Responsible AI
-              </h3>
+              </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
                 No login required, no addresses or phone numbers collected, and
                 your progress stays in your current browser. Recommendations guide

@@ -16,28 +16,28 @@ const SOURCE_CONFIG: Record<
   gemini: {
     label: "Live Gemini AI",
     style:
-      "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300",
+      "border-violet-500/30 bg-violet-500/10 text-violet-800 dark:text-violet-300",
     icon: Sparkles,
     title: "Generated live via server-side Google Gemini API",
   },
   "saved-ai": {
     label: "Saved AI Session",
     style:
-      "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300",
+      "border-teal-500/30 bg-teal-500/10 text-teal-800 dark:text-[#2DD4BF]",
     icon: Database,
     title: "Restored from your previously saved AI response in browser storage",
   },
   "demo-ravi": {
     label: "Demo Student Data",
     style:
-      "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+      "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-[#F59E0B]",
     icon: UserCheck,
     title: "Curated demonstration profile & sample plan for Ravi",
   },
   "local-fallback": {
     label: "Deterministic Local Plan",
     style:
-      "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
+      "border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
     icon: Cpu,
     title:
       "Generated deterministically from your profile & progress because live Gemini was unavailable",
@@ -53,7 +53,7 @@ export function SourceBadge({ source, className = "" }: SourceBadgeProps) {
       title={cfg.title}
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${cfg.style} ${className}`}
     >
-      <Icon className="h-3 w-3" />
+      <Icon className="h-3 w-3" aria-hidden="true" />
       {cfg.label}
     </span>
   );
